@@ -3,7 +3,7 @@
 
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import { fetchSession, fetchLogin, fetchLogout, fetchRegister } from '@/src/shared/fetch/auth';
-import { Session } from '@/src/shared/types/auth';
+import {RegisterResponseData, LoginResponseData, Session} from '@/src/shared/types/auth';
 
 export const UNAUTHENTICATED_SESSION: Session = {
     isAuthenticated: false,
@@ -36,12 +36,18 @@ export function useLogin() {
 
     const mutation = useMutation({
         mutationFn: fetchLogin,
-        onSuccess: (response) => {
+        onSuccess: (response: LoginResponseData) => {
             // Обновляем сессию после успешного логина
             queryClient.setQueryData(['session'], {
                 isAuthenticated: true,
-                user: response.data.user,
-                expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+                id: response.session.id,
+                secret: response.session.secret,
+                expiresAt: response.session.expiresAt,
+            });
+
+            queryClient.setQueryData(['me'], {
+                id: response.user.id,
+                login: response.user.login,
             });
         },
     });
@@ -101,12 +107,18 @@ export function useRegister() {
 
     const mutation = useMutation({
         mutationFn: fetchRegister,
-        onSuccess: (response) => {
+        onSuccess: (response: RegisterResponseData) => {
             // Опционально: автоматически логиним после регистрации
             queryClient.setQueryData(['session'], {
                 isAuthenticated: true,
-                user: response.data.user,
-                expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+                id: response.session.id,
+                secret: response.session.secret,
+                expiresAt: response.session.expiresAt,
+            });
+
+            queryClient.setQueryData(['me'], {
+                id: response.user.id,
+                login: response.user.login,
             });
         },
     });

@@ -1,48 +1,58 @@
 // src/core/user.ts
-import { getDb } from "@/src/lib/mongodb";
+import { db } from "@/src/lib/db";
+import { users } from "@/src/lib/schema";
 import bcrypt from 'bcrypt';
-import { ObjectId } from 'mongodb';
+import { eq } from 'drizzle-orm';
 
 export async function findUserByLogin(login: string) {
-    const db = await getDb();
-    return db.collection('users').findOne({ login });
+    const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.login, login))
+        .limit(1);
+    return user;
 }
 
 export async function verifyUserPassword(password: string, passwordHash: string) {
     return bcrypt.compare(password, passwordHash);
 }
 
-export async function findUserById(id: ObjectId) {
-    const db = await getDb();
-    return db.collection('users').findOne(
-        { _id: id },
-        { projection: { passwordHash: 0 } }
-    );
+export async function findUserById(id: string) {
+    const [user] = await db
+        .select({
+            id: users.id,
+            login: users.login,
+            createdAt: users.createdAt,
+            updatedAt: users.updatedAt,
+            // passwordHash исключаем
+        })
+        .from(users)
+        .where(eq(users.id, id))
+        .limit(1);
+    return user;
 }
 
 export async function createUser(login: string, password: string) {
-    const db = await getDb();
-
     // Хешируем пароль
     const saltRounds = 10;
     const passwordHash = await bcrypt.hash(password, saltRounds);
 
-    // Создаем пользователя
     const now = new Date();
-    const user = {
-        login,
-        passwordHash,
-        createdAt: now,
-        updatedAt: now,
-    };
 
-    const result = await db.collection('users').insertOne(user);
+    const [user] = await db
+        .insert(users)
+        .values({
+            login,
+            passwordHash,
+            createdAt: now,
+            updatedAt: now,
+        })
+        .returning({
+            id: users.id,
+            login: users.login,
+            createdAt: users.createdAt,
+            updatedAt: users.updatedAt,
+        });
 
-    // Возвращаем созданного пользователя (без пароля)
-    return {
-        _id: result.insertedId,
-        login,
-        createdAt: now,
-        updatedAt: now,
-    };
+    return user;
 }

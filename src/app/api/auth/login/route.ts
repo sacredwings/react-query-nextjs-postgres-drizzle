@@ -4,17 +4,27 @@ import { cookies } from 'next/headers';
 import { response } from '@/src/lib/response';
 import { findUserByLogin, verifyUserPassword } from '@/src/lib/models/user';
 import { createSession } from '@/src/lib/models/session';
-import { z } from 'zod';
+import Joi from "joi"
 
-const loginSchema = z.object({
-    login: z.string().min(3).max(32),
-    password: z.string().min(8).max(32),
+const schema = Joi.object({
+    login: Joi.string().min(3).max(32).required(),
+    password: Joi.string().min(8).max(32).required(),
 });
 
 export async function POST(request: Request) {
     try {
         const body = await request.json();
-        const { login, password } = loginSchema.parse(body);
+
+        // Валидация
+        const { error } = schema.validate(body)
+        if (error) {
+            return NextResponse.json(
+                response.error(400, error.details[0].message),
+                { status: 400 }
+            )
+        }
+
+        const { login, password } = body
 
         const user = await findUserByLogin(login);
         if (!user) {
@@ -32,10 +42,10 @@ export async function POST(request: Request) {
             );
         }
 
-        const session = await createSession(user._id, user.login);
+        const session = await createSession( user.id )
 
         const cookieStore = await cookies();
-        cookieStore.set('sessionId', session._id, {
+        cookieStore.set('sessionId', session.id, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
@@ -53,18 +63,21 @@ export async function POST(request: Request) {
 
         return NextResponse.json(
             response.ok({
+                session: {
+                    sessionId: session.id,
+                    sessionSecret: session.secret,
+                    expiresAt: session.expiresAt,
+                },
                 user: {
-                    id: user._id.toString(),
+                    id: user.id,
                     login: user.login,
-                    email: user.email,
-                    role: user.role,
                 }
             }),
             { status: 200 }
         );
 
     } catch (error) {
-        console.error('Login error:', error);
+        console.error(error);
         return NextResponse.json(
             response.error(500, 'Internal server error'),
             { status: 500 }

@@ -16,8 +16,15 @@ export interface LoginRequest {
 }
 
 export interface LoginResponseData {
-    sessionId: string;
-    sessionSecret: string;
+    session: {
+        id: string;
+        secret: string;
+        expiresAt: Date
+    }
+    user: {
+        id: string;
+        login: string;
+    }
 }
 
 export interface RegisterRequest {
@@ -26,8 +33,15 @@ export interface RegisterRequest {
 }
 
 export interface RegisterResponseData {
-    sessionId: string;
-    sessionSecret: string;
+    session: {
+        id: string;
+        secret: string;
+        expiresAt: Date
+    }
+    user: {
+        id: string;
+        login: string;
+    }
 }
 
 // Используем ApiResponse как обертку

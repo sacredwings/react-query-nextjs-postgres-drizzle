@@ -1,7 +1,7 @@
 // app/api/auth/me/route.ts
 import { NextResponse } from 'next/server';
 import { response } from "@/src/lib/response";
-import { verifySession } from "@/src/lib/session";
+import { verifySession } from "@/src/lib/models/session";
 import { findUserById } from "@/src/lib/models/user";
 
 export async function GET() {
@@ -17,7 +17,7 @@ export async function GET() {
         }
 
         // Получаем данные пользователя
-        const user = await findUserById(session.userId);
+        const user = await findUserById(session.user.id);
 
         if (!user) {
             return NextResponse.json(
@@ -30,10 +30,8 @@ export async function GET() {
         return NextResponse.json(
             response.ok({
                 user: {
-                    id: user._id,
+                    id: user.id,
                     login: user.login,
-                    email: user.email,
-                    role: user.role,
                     createdAt: user.createdAt
                 }
             }),
